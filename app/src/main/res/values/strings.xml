@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">PagePro</string>
+    <string name="studio_subtitle">Shadi Card &amp; Tracing Studio</string>
+    <string name="print_scaling_warning">In your printer dialog, always select Actual Size / 100% Scale (never Fit to Page) to maintain 0.0 mm tracing accuracy.</string>
+</resources>

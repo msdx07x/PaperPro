@@ -1,0 +1,6 @@
+{
+  "name": "PagePro",
+  "description": "Precision A4 Shadi Card & Tracing Paper Maker Studio with exact mm engine, 3-mode Hindi typing, vector PDF export & round-trip editing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
