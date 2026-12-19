@@ -672,5 +672,83 @@ fun ResumeDraftPromptDialog(
     )
 }
 
+@Composable
+fun ImportExternalPdfDialog(
+    fileName: String,
+    pageCount: Int,
+    widthMm: Float,
+    heightMm: Float,
+    onDismiss: () -> Unit,
+    onImport: (pageIndex: Int, replaceCard: Boolean) -> Unit
+) {
+    var selectedPage by remember { mutableStateOf(0) }
+    var replaceCard by remember { mutableStateOf(true) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = StudioSurface,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = GuideCyan)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Open Ready-Made PDF", color = TextPrimary, fontWeight = FontWeight.Bold)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "$fileName\nDetected: ${fmtCm(widthMm / 10f)} × ${fmtCm(heightMm / 10f)} cm • $pageCount pages",
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+                Text("Select Page to Edit:", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { if (selectedPage > 0) selectedPage-- },
+                        enabled = selectedPage > 0
+                    ) { Text("Prev") }
+                    Text(
+                        "Page ${selectedPage + 1} / $pageCount",
+                        color = VioletBright,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = { if (selectedPage < pageCount - 1) selectedPage++ },
+                        enabled = selectedPage < pageCount - 1
+                    ) { Text("Next") }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Replace Current Card", color = TextPrimary, fontSize = 12.sp)
+                    Switch(checked = replaceCard, onCheckedChange = { replaceCard = it })
+                }
+                Text(
+                    "Tip: Use the White-Out Patch to cover old names/dates and type new Hindi text on top.",
+                    color = TextMuted,
+                    fontSize = 11.sp
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onImport(selectedPage, replaceCard) },
+                colors = ButtonDefaults.buttonColors(containerColor = VioletPrimary),
+                modifier = Modifier.testTag("confirm_import_external_pdf_button")
+            ) { Text("Open Page ${selectedPage + 1}") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+        }
+    )
+}
+
 private fun fmtCm(v: Float): String =
     if (v == v.toInt().toFloat()) v.toInt().toString() else String.format("%.1f", v)

@@ -1,8 +1,13 @@
 package com.example.engine
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.util.Base64
 import com.example.data.CardDocument
 import com.example.data.DocumentJsonCodec
@@ -12,7 +17,22 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
+import kotlin.math.max
 import kotlin.math.roundToInt
+
+data class ExternalPdfInfo(
+    val pageCount: Int,
+    val firstPageWidthMm: Float,
+    val firstPageHeightMm: Float
+)
+
+data class RenderedPdfPage(
+    val imageFile: File,
+    val widthMm: Float,
+    val heightMm: Float,
+    val pageIndex: Int,
+    val pageCount: Int
+)
 
 /**
  * Module 14: HD Vector Editable PDF Export & Lossless Round-Trip Re-Import
@@ -156,5 +176,90 @@ object PdfVectorEngine {
         val jsonBytes = Base64.decode(b64, Base64.DEFAULT)
         val json = String(jsonBytes, StandardCharsets.UTF_8)
         DocumentJsonCodec.decodeDocument(json) ?: error("Corrupted PagePro project data inside PDF.")
+    }
+
+    private fun copyUriToTempPdf(context: Context, uri: Uri): File {
+        val tempDir = File(context.cacheDir, "pdf_import").apply { mkdirs() }
+        val tmp = File(tempDir, "import_${System.currentTimeMillis()}.pdf")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(tmp).use { output -> input.copyTo(output) }
+        } ?: error("Could not read PDF file")
+        return tmp
+    }
+
+    /**
+     * Inspects any ready-made external PDF using Android's built-in PdfRenderer.
+     */
+    fun inspectExternalPdf(context: Context, uri: Uri): Result<ExternalPdfInfo> = runCatching {
+        val tmp = copyUriToTempPdf(context, uri)
+        try {
+            ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    if (renderer.pageCount <= 0) error("PDF has no pages.")
+                    val ptToMm = (25.4 / 72.0).toFloat()
+                    renderer.openPage(0).use { page ->
+                        ExternalPdfInfo(
+                            pageCount = renderer.pageCount,
+                            firstPageWidthMm = page.width * ptToMm,
+                            firstPageHeightMm = page.height * ptToMm
+                        )
+                    }
+                }
+            }
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    /**
+     * Renders a page from ANY ready-made PDF into a crisp high-resolution PNG stored persistently
+     * in filesDir/imported_pdfs/ while preserving exact physical millimeter dimensions.
+     */
+    fun renderExternalPdfPage(
+        context: Context,
+        uri: Uri,
+        pageIndex: Int = 0
+    ): Result<RenderedPdfPage> = runCatching {
+        val tmp = copyUriToTempPdf(context, uri)
+        try {
+            ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    val count = renderer.pageCount
+                    if (count <= 0) error("PDF has no pages.")
+                    val safeIdx = pageIndex.coerceIn(0, count - 1)
+                    val ptToMm = (25.4 / 72.0).toFloat()
+                    renderer.openPage(safeIdx).use { page ->
+                        val widthMm = page.width * ptToMm
+                        val heightMm = page.height * ptToMm
+                        val maxPx = 2000f
+                        val scale = (maxPx / max(page.width, page.height).coerceAtLeast(1)).coerceIn(1.5f, 4.0f)
+                        val bmpW = (page.width * scale).roundToInt().coerceAtLeast(1)
+                        val bmpH = (page.height * scale).roundToInt().coerceAtLeast(1)
+
+                        val bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)
+                        val c = Canvas(bmp)
+                        c.drawColor(Color.WHITE)
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+
+                        val dir = File(context.filesDir, "imported_pdfs").apply { mkdirs() }
+                        val outFile = File(dir, "pdf_page_${System.currentTimeMillis()}_${safeIdx + 1}.png")
+                        FileOutputStream(outFile).use { fos ->
+                            bmp.compress(Bitmap.CompressFormat.PNG, 100, fos)
+                        }
+                        bmp.recycle()
+
+                        RenderedPdfPage(
+                            imageFile = outFile,
+                            widthMm = widthMm,
+                            heightMm = heightMm,
+                            pageIndex = safeIdx,
+                            pageCount = count
+                        )
+                    }
+                }
+            }
+        } finally {
+            tmp.delete()
+        }
     }
 }

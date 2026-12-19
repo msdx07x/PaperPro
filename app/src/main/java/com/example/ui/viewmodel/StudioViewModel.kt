@@ -62,6 +62,14 @@ enum class ActiveSheet {
     PROJECTS_AND_PRESETS
 }
 
+data class PendingExternalPdf(
+    val uri: Uri,
+    val fileName: String,
+    val pageCount: Int,
+    val firstPageWidthMm: Float,
+    val firstPageHeightMm: Float
+)
+
 data class StudioUiState(
     val showSplash: Boolean = true,
     val document: CardDocument = WeddingSnippets.createStarterDocument(),
@@ -87,7 +95,8 @@ data class StudioUiState(
     val resumeDraftCandidate: DraftEntity? = null,
     val statusToast: String? = null,
     val isExporting: Boolean = false,
-    val lastExportedPdf: File? = null
+    val lastExportedPdf: File? = null,
+    val pendingExternalPdf: PendingExternalPdf? = null
 ) {
     val primarySelected: DesignElement?
         get() = selectedIds.firstOrNull()?.let { id -> document.elements.firstOrNull { it.id == id } }
@@ -607,6 +616,27 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(selectedIds = setOf(el.id)) }
     }
 
+    fun addWhiteOutPatch() {
+        val doc = _uiState.value.document
+        val cx = doc.cardXMm + doc.cardWidthMm / 2f
+        val cy = doc.cardYMm + doc.cardHeightMm / 2f
+        val el = ShapeElement(
+            name = "White-Out Patch",
+            xMm = cx - 26f,
+            yMm = cy - 5f,
+            widthMm = 52f,
+            heightMm = 10f,
+            kind = ShapeKind.RECTANGLE,
+            fillArgb = 0xFFFFFFFF.toInt(),
+            isFillTransparent = false,
+            borderArgb = 0xFF94A3B8.toInt(),
+            borderThicknessPt = 0f,
+            cornerRadiusMm = 0.5f
+        )
+        commitDocumentChange(doc.copy(elements = doc.elements + el), "White-Out Patch added (drag over old PDF text)")
+        _uiState.update { it.copy(selectedIds = setOf(el.id)) }
+    }
+
     fun addLine(style: LineStyle) {
         val doc = _uiState.value.document
         val cx = doc.cardXMm + doc.cardWidthMm / 2f
@@ -903,16 +933,113 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun dismissPendingExternalPdf() {
+        _uiState.update { it.copy(pendingExternalPdf = null) }
+    }
+
     fun importEditablePdf(context: Context, uri: Uri) {
         viewModelScope.launch {
             val res = withContext(Dispatchers.IO) {
                 PdfVectorEngine.importProjectFromPdf(context, uri)
             }
-            res.onSuccess { importedDoc ->
+            if (res.isSuccess) {
+                val importedDoc = res.getOrThrow()
                 commitDocumentChange(importedDoc, "Opened editable PDF: ${importedDoc.title}")
                 _uiState.update { it.copy(activeSheet = ActiveSheet.NONE, zoomResetVersion = it.zoomResetVersion + 1) }
+                return@launch
+            }
+
+            // Not a PagePro-embedded PDF -> open ANY ready-made PDF offline with PdfRenderer!
+            val fileName = queryFileName(context, uri) ?: "ReadyMade_Card.pdf"
+            val inspect = withContext(Dispatchers.IO) {
+                PdfVectorEngine.inspectExternalPdf(context, uri)
+            }
+            inspect.onSuccess { info ->
+                if (info.pageCount == 1) {
+                    importExternalPdfPage(context, uri, fileName, pageIndex = 0, replaceCard = true)
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            activeSheet = ActiveSheet.NONE,
+                            pendingExternalPdf = PendingExternalPdf(
+                                uri = uri,
+                                fileName = fileName,
+                                pageCount = info.pageCount,
+                                firstPageWidthMm = info.firstPageWidthMm,
+                                firstPageHeightMm = info.firstPageHeightMm
+                            )
+                        )
+                    }
+                }
             }.onFailure { err ->
-                _uiState.update { it.copy(statusToast = err.message ?: "No editable PagePro data in PDF") }
+                _uiState.update { it.copy(statusToast = "Could not open PDF: ${err.message}") }
+            }
+        }
+    }
+
+    fun importExternalPdfPage(
+        context: Context,
+        uri: Uri,
+        fileName: String,
+        pageIndex: Int,
+        replaceCard: Boolean
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(pendingExternalPdf = null, isExporting = true) }
+            val rendered = withContext(Dispatchers.IO) {
+                PdfVectorEngine.renderExternalPdfPage(context, uri, pageIndex)
+            }
+            rendered.onSuccess { page ->
+                val orient = if (page.widthMm > page.heightMm) PageOrientation.LANDSCAPE else PageOrientation.PORTRAIT
+                val fitScale = minOf(1f, orient.widthMm / page.widthMm, orient.heightMm / page.heightMm)
+                val drawW = (page.widthMm * fitScale).coerceAtLeast(20f)
+                val drawH = (page.heightMm * fitScale).coerceAtLeast(20f)
+                val ox = (orient.widthMm - drawW) / 2f
+                val oy = (orient.heightMm - drawH) / 2f
+
+                val bgEl = ClipartElement(
+                    name = "PDF Page ${page.pageIndex + 1} (Base)",
+                    xMm = ox,
+                    yMm = oy,
+                    widthMm = drawW,
+                    heightMm = drawH,
+                    source = ClipartSource.CUSTOM_RASTER,
+                    assetKey = page.imageFile.absolutePath,
+                    bwThreshold = 255, // Keep full crisp original color until user enables B&W Trace
+                    lockAspectRatio = true
+                )
+
+                val current = _uiState.value.document
+                val updatedDoc = if (replaceCard) {
+                    CardDocument(
+                        title = fileName.removeSuffix(".pdf").removeSuffix(".PDF"),
+                        orientation = orient,
+                        cardWidthMm = drawW,
+                        cardHeightMm = drawH,
+                        printCardOuterBorder = false,
+                        printCalibrationBar = current.printCalibrationBar,
+                        elements = listOf(bgEl)
+                    )
+                } else {
+                    current.copy(elements = current.elements + bgEl)
+                }
+
+                commitDocumentChange(
+                    updatedDoc,
+                    "Opened PDF Page ${page.pageIndex + 1}/${page.pageCount} — add White-Out Patch & Hindi text!"
+                )
+                _uiState.update {
+                    it.copy(
+                        isExporting = false,
+                        activeSheet = ActiveSheet.NONE,
+                        selectedIds = setOf(bgEl.id),
+                        zoomResetVersion = it.zoomResetVersion + 1
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(isExporting = false, statusToast = "PDF render failed: ${err.message}")
+                }
             }
         }
     }

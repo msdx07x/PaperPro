@@ -453,7 +453,9 @@
   function buildAssetsHtml() {
     return `
       <div class="section-lbl">Quick Add &amp; Wedding Snippets</div>
+      <button class="panel-btn" data-act="open-project"><strong>📂 Open Any Ready-Made PDF</strong><span>Edit PagePro PDFs or any CorelDRAW/Canva/card PDF</span></button>
       <button class="panel-btn" data-act="add-text"><strong>＋ Add Floating Text</strong><span>Double-click any text to edit in Hindi 3-Mode</span></button>
+      <button class="panel-btn" data-addshape="whiteout"><strong>▭ White-Out Erase Patch</strong><span>Cover old names/dates on a flat PDF and retype</span></button>
       ${E.SNIPPETS.map((s) => `<button class="panel-btn" data-snippet="${s.id}"><strong>✦ ${s.title}</strong><span>${s.sub}</span></button>`).join("")}
       <div class="section-lbl">Indian Wedding Vector Cliparts</div>
       <button class="chip-btn primary" style="width:100%" data-act="upload-clipart">Upload PNG / JPG / SVG Motif</button>
@@ -477,6 +479,7 @@
       ${zones ? `<div class="section-lbl">Active No-Print Zones</div>${zones}` : ""}
       <div class="section-lbl">Shapes &amp; Precision Lines</div>
       <div class="btn-row">
+        <button class="chip-btn" data-addshape="whiteout">White-Out Patch</button>
         <button class="chip-btn" data-addshape="pill">Pill Banner</button>
         <button class="chip-btn" data-addshape="rect">Rectangle</button>
         <button class="chip-btn" data-addshape="circle">Circle</button>
@@ -608,7 +611,9 @@
     const cx = o.x + state.doc.cardWidthMm / 2, cy = o.y + state.doc.cardHeightMm / 2;
     commit(() => {
       let el;
-      if (kind.startsWith("line-")) {
+      if (kind === "whiteout") {
+        el = { id: E.uid(), type: "shape", name: "White-Out Patch", kind: "rect", xMm: cx - 26, yMm: cy - 5, wMm: 52, hMm: 10, rot: 0, opacity: 1, fill: "#ffffff", border: "#94a3b8", borderPt: 0, radiusMm: 0.5, transparent: false, visible: true, locked: false };
+      } else if (kind.startsWith("line-")) {
         el = { id: E.uid(), type: "line", name: "Line", style: kind.slice(5), xMm: cx - 40, yMm: cy - 1.5, wMm: 80, hMm: 3, rot: 0, opacity: 1, color: "#000000", thicknessPt: 1.2, visible: true, locked: false };
       } else {
         const w = kind === "pill" ? 68 : kind === "circle" ? 24 : kind === "diamond" ? 26 : 52;
@@ -617,7 +622,7 @@
       }
       state.doc.elements.push(el);
       state.selectedIds = new Set([el.id]);
-    }, `${kind} added`);
+    }, kind === "whiteout" ? "White-Out Patch added (drag over old PDF text)" : `${kind} added`);
   }
 
   function openModal(title, bodyHtml, footHtml) {
@@ -1054,6 +1059,196 @@
     r.readAsDataURL(file);
   };
 
+  async function openExternalPdfModal(fileName, arrayBuffer) {
+    const pdfjs = window.pdfjsLib;
+    if (!pdfjs) {
+      toast("PDF reader is still loading. Check internet & retry.");
+      return;
+    }
+    pdfjs.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    try {
+      const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+      const numPages = pdf.numPages;
+      const firstPage = await pdf.getPage(1);
+      const vp1 = firstPage.getViewport({ scale: 1 });
+      const ptToMm = 25.4 / 72;
+      const pageOpts = [];
+      for (let i = 1; i <= numPages; i++) {
+        pageOpts.push(`<option value="${i}">Page ${i} of ${numPages}</option>`);
+      }
+      openModal(
+        "Open Ready-Made PDF for Editing",
+        `<p style="font-size:11px;color:#333;margin-top:0">
+          <strong>${fileName.replace(/</g, "&lt;")}</strong><br/>
+          Detected size: <strong>${fmt(vp1.width * ptToMm / 10)} × ${fmt(vp1.height * ptToMm / 10)} cm</strong> (${numPages} page${numPages > 1 ? "s" : ""})
+        </p>
+        ${numPages > 1 ? `<div class="field-row"><label>Select Page to Open</label><select id="ep-page">${pageOpts.join("")}</select></div>` : `<input id="ep-page" type="hidden" value="1" />`}
+        <div class="field-row"><label>Edit Mode</label>
+          <select id="ep-mode">
+            <option value="bg_plus_text">Background + Auto-Extract Editable Text</option>
+            <option value="bg_only">Exact Design Background Only (Use White-Out + Add Text)</option>
+          </select>
+        </div>
+        <label style="font-size:11px;display:flex;gap:6px;margin-bottom:6px">
+          <input type="checkbox" id="ep-replace" checked /> Replace current card (uncheck to add on top)
+        </label>
+        <p style="font-size:10px;color:#666;margin:0">Tip: After opening, double-click any text to edit in Hindi, or use <strong>White-Out Patch</strong> to cover old names/dates on scanned or curved PDFs.</p>`,
+        `<button class="chip-btn" id="ep-cancel">Cancel</button><button class="chip-btn primary" id="ep-ok">Import &amp; Edit PDF</button>`
+      );
+      $("#ep-cancel").onclick = closeModal;
+      $("#ep-ok").onclick = async () => {
+        const pageNum = Math.max(1, Math.min(numPages, parseInt($("#ep-page").value, 10) || 1));
+        const mode = $("#ep-mode").value;
+        const replaceDoc = $("#ep-replace").checked;
+        const btn = $("#ep-ok");
+        btn.disabled = true;
+        btn.textContent = "Rendering PDF...";
+        try {
+          const page = await pdf.getPage(pageNum);
+          const vpPt = page.getViewport({ scale: 1 });
+          const rawWmm = vpPt.width * ptToMm;
+          const rawHmm = vpPt.height * ptToMm;
+          const orient = rawWmm > rawHmm ? "LANDSCAPE" : "PORTRAIT";
+          const sheetW = orient === "LANDSCAPE" ? 297 : 210;
+          const sheetH = orient === "LANDSCAPE" ? 210 : 297;
+          const fitScale = Math.min(1, sheetW / rawWmm, sheetH / rawHmm);
+          const drawW = rawWmm * fitScale;
+          const drawH = rawHmm * fitScale;
+          const ox = (sheetW - drawW) / 2;
+          const oy = (sheetH - drawH) / 2;
+
+          // Render crisp high-DPI PNG (cap max side at 2200px to stay fast and sharp)
+          const targetPxScale = Math.min(3.0, 2200 / Math.max(vpPt.width, vpPt.height));
+          const vpRender = page.getViewport({ scale: targetPxScale });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(vpRender.width));
+          canvas.height = Math.max(1, Math.round(vpRender.height));
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: vpRender }).promise;
+          const dataUrl = canvas.toDataURL("image/png");
+
+          const newElements = [];
+          const bgEl = {
+            id: E.uid(),
+            type: "clipart",
+            name: `PDF Page ${pageNum} (Base)`,
+            xMm: ox,
+            yMm: oy,
+            wMm: drawW,
+            hMm: drawH,
+            rot: 0,
+            opacity: 1,
+            color: "#000000",
+            customDataUrl: dataUrl,
+            flipH: false,
+            flipV: false,
+            invert: false,
+            tileCount: 1,
+            visible: true,
+            locked: mode === "bg_plus_text",
+          };
+          newElements.push(bgEl);
+
+          let extractedCount = 0;
+          if (mode === "bg_plus_text") {
+            const tc = await page.getTextContent();
+            const items = (tc.items || []).filter((it) => it.str && it.str.trim().length > 0);
+            // Group nearby text runs on the same baseline into editable lines
+            const grouped = [];
+            for (const it of items) {
+              const tx = it.transform[4] * ptToMm * fitScale + ox;
+              const fontH = Math.max(2.0, Math.hypot(it.transform[2], it.transform[3]) * ptToMm * fitScale);
+              const tyTop = oy + drawH - it.transform[5] * ptToMm * fitScale - fontH * 0.9;
+              const w = Math.max(4, (it.width || fontH * it.str.length * 0.5) * ptToMm * fitScale);
+              const existing = grouped.find(
+                (g) => Math.abs(g.y - tyTop) < fontH * 0.55 && tx >= g.x - 2 && tx - (g.x + g.w) < fontH * 2.2
+              );
+              if (existing) {
+                existing.text += (tx - (existing.x + existing.w) > fontH * 0.25 ? " " : "") + it.str;
+                existing.w = Math.max(existing.w, tx + w - existing.x);
+                existing.h = Math.max(existing.h, fontH * 1.25);
+              } else {
+                grouped.push({ x: tx, y: tyTop, w, h: fontH * 1.25, fontH, text: it.str });
+              }
+            }
+            for (const g of grouped.slice(0, 80)) {
+              // Cover original flattened glyph cleanly with white patch + put editable text layer on top
+              newElements.push({
+                id: E.uid(),
+                type: "shape",
+                name: "Auto Cover",
+                kind: "rect",
+                xMm: Math.max(ox, g.x - 0.6),
+                yMm: Math.max(oy, g.y - 0.4),
+                wMm: Math.min(drawW, g.w + 1.2),
+                hMm: Math.min(drawH, g.h + 0.8),
+                rot: 0,
+                opacity: 1,
+                fill: "#ffffff",
+                border: "#ffffff",
+                borderPt: 0,
+                radiusMm: 0.2,
+                transparent: false,
+                visible: true,
+                locked: false,
+              });
+              const ptSize = Math.max(6, Math.min(60, g.fontH * (72 / 25.4) * 0.95));
+              newElements.push({
+                id: E.uid(),
+                type: "text",
+                name: g.text.trim().slice(0, 20),
+                xMm: g.x,
+                yMm: g.y,
+                wMm: Math.max(12, g.w + 4),
+                hMm: Math.max(5, g.h + 1),
+                rot: 0,
+                opacity: 1,
+                color: "#000000",
+                text: g.text.trim(),
+                font: /[\u0900-\u097F]/.test(g.text) ? "Noto Sans Devanagari" : "Playfair Display",
+                sizePt: Number(ptSize.toFixed(1)),
+                weight: 600,
+                strokePt: 0,
+                align: "left",
+                lineHeight: 1.15,
+                visible: true,
+                locked: false,
+              });
+              extractedCount++;
+            }
+          }
+
+          commit(() => {
+            if (replaceDoc) {
+              state.doc.title = fileName.replace(/\.pdf$/i, "");
+              state.doc.orientation = orient;
+              state.doc.cardWidthMm = Number(drawW.toFixed(1));
+              state.doc.cardHeightMm = Number(drawH.toFixed(1));
+              state.doc.noPrintZones = [];
+              state.doc.elements = newElements;
+            } else {
+              state.doc.elements.push(...newElements);
+            }
+            state.selectedIds = new Set(extractedCount > 0 ? [] : [bgEl.id]);
+          }, extractedCount > 0 ? `PDF opened with ${extractedCount} editable text layers!` : `PDF Page ${pageNum} opened — add text or White-Out patches!`);
+          closeModal();
+          fitSheet();
+        } catch (err) {
+          console.error(err);
+          btn.disabled = false;
+          btn.textContent = "Import & Edit PDF";
+          toast("Could not render this PDF page.");
+        }
+      };
+    } catch (err) {
+      console.error(err);
+      toast("Could not open PDF (password-protected or invalid).");
+    }
+  }
+
   const handleJsonImport = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1061,28 +1256,34 @@
     const r = new FileReader();
     r.onload = () => {
       try {
-        let jsonStr = "";
         if (isPdf) {
-          const bytes = new Uint8Array(r.result);
+          const buf = r.result;
+          const bytes = new Uint8Array(buf);
           const raw = new TextDecoder("latin1").decode(bytes);
           const startTag = "%%PAGEPRO_PROJECT_V1_START";
           const endTag = "%%PAGEPRO_PROJECT_V1_END";
           const sIdx = raw.indexOf(startTag);
           const eIdx = raw.indexOf(endTag);
-          if (sIdx === -1 || eIdx === -1 || eIdx <= sIdx) {
-            toast("This PDF does not contain embedded PagePro project data");
-            e.target.value = "";
-            return;
+          if (sIdx !== -1 && eIdx !== -1 && eIdx > sIdx) {
+            const b64 = raw.slice(sIdx + startTag.length, eIdx).replace(/[%\s\r\n]+/g, "");
+            const bin = atob(b64);
+            const u8 = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            const jsonStr = new TextDecoder("utf-8").decode(u8);
+            const d = JSON.parse(jsonStr);
+            if (d && Array.isArray(d.elements)) {
+              commit(() => { state.doc = d; state.selectedIds.clear(); }, "PagePro editable PDF restored!");
+              fitSheet();
+              e.target.value = "";
+              return;
+            }
           }
-          const b64 = raw.slice(sIdx + startTag.length, eIdx).replace(/[%\s\r\n]+/g, "");
-          const bin = atob(b64);
-          const u8 = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-          jsonStr = new TextDecoder("utf-8").decode(u8);
-        } else {
-          jsonStr = String(r.result || "");
+          // Any ready-made external PDF -> open with PDF.js editor modal!
+          openExternalPdfModal(file.name, buf);
+          e.target.value = "";
+          return;
         }
-        const d = JSON.parse(jsonStr);
+        const d = JSON.parse(String(r.result || ""));
         if (d && Array.isArray(d.elements)) {
           commit(() => { state.doc = d; state.selectedIds.clear(); }, "Editable project loaded!");
           fitSheet();

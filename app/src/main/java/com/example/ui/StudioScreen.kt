@@ -63,6 +63,7 @@ import com.example.ui.components.CardSizeSetupDialog
 import com.example.ui.components.ExportPdfDialog
 import com.example.ui.components.FoldSetupDialog
 import com.example.ui.components.HindiTextEditorDialog
+import com.example.ui.components.ImportExternalPdfDialog
 import com.example.ui.components.InspectorAndLayersPanel
 import com.example.ui.components.NoPrintZoneDialog
 import com.example.ui.components.PageMakerLaptopShell
@@ -291,6 +292,7 @@ fun StudioScreen(
                             onOpenFoldSetup = { viewModel.closeSheets(); viewModel.setShowFoldDialog(true) },
                             onAddText = { viewModel.closeSheets(); viewModel.addCenteredText() },
                             onAddShape = { viewModel.addShape(it); viewModel.closeSheets() },
+                            onAddWhiteOutPatch = { viewModel.addWhiteOutPatch(); viewModel.closeSheets() },
                             onAddLine = { viewModel.addLine(it); viewModel.closeSheets() },
                             onInsertSnippet = { viewModel.insertSnippet(it); viewModel.closeSheets() },
                             onAddClipart = { k, n, w, h -> viewModel.addBuiltinClipart(k, n, w, h); viewModel.closeSheets() },
@@ -397,6 +399,19 @@ fun StudioScreen(
                 draft = ui.resumeDraftCandidate!!,
                 onResume = viewModel::resumeLastDraft,
                 onDismiss = viewModel::dismissResumePrompt
+            )
+        }
+        // Ready-made multi-page PDF picker dialog
+        ui.pendingExternalPdf?.let { pdf ->
+            ImportExternalPdfDialog(
+                fileName = pdf.fileName,
+                pageCount = pdf.pageCount,
+                widthMm = pdf.firstPageWidthMm,
+                heightMm = pdf.firstPageHeightMm,
+                onDismiss = viewModel::dismissPendingExternalPdf,
+                onImport = { pageIdx, replace ->
+                    viewModel.importExternalPdfPage(context, pdf.uri, pdf.fileName, pageIdx, replace)
+                }
             )
         }
 

@@ -640,7 +640,7 @@ private fun PageMakerMenuBar(
         ) {
             PmMenuDropdown("File") { close ->
                 PmMenuItem("New Shadi Card...") { close(); onNewBlank() }
-                PmMenuItem("Open / Edit Saved PDF...") { close(); onImportEditablePdf() }
+                PmMenuItem("Open Any PDF (Edit / Trace)...") { close(); onImportEditablePdf() }
                 PmMenuItem("Drafts & Presets...") { close(); onOpenProjects() }
                 PmMenuItem("Load Royal Sample") { close(); onLoadSample() }
                 HorizontalDivider()

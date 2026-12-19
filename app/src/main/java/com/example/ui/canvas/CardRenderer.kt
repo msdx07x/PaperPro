@@ -546,7 +546,7 @@ object CardRenderer {
         if (!file.exists()) return null
 
         val raw = runCatching { BitmapFactory.decodeFile(path) }.getOrNull() ?: return null
-        val maxDim = 900
+        val maxDim = if (file.name.startsWith("pdf_page_")) 2000 else 1000
         val scaled = if (raw.width > maxDim || raw.height > maxDim) {
             val ratio = maxDim.toFloat() / max(raw.width, raw.height)
             Bitmap.createScaledBitmap(raw, (raw.width * ratio).toInt().coerceAtLeast(1), (raw.height * ratio).toInt().coerceAtLeast(1), true)

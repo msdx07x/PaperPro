@@ -101,7 +101,8 @@ fun ToolsAndAssetsPanel(
     onInsertSnippet: (WeddingSnippet) -> Unit,
     onAddClipart: (key: String, name: String, wMm: Float, hMm: Float) -> Unit,
     onUploadCustomClipart: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAddWhiteOutPatch: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Setup", "Shapes", "Snippets", "Clipart")
@@ -135,7 +136,7 @@ fun ToolsAndAssetsPanel(
 
         when (selectedTab) {
             0 -> SetupTabContent(doc, onOpenCardSize, onToggleOrientation, onOpenNoPrint, onRemoveNoPrint, onOpenFoldSetup, onAddText)
-            1 -> ShapesAndLinesTab(onAddShape, onAddLine)
+            1 -> ShapesAndLinesTab(onAddShape, onAddWhiteOutPatch, onAddLine)
             2 -> SnippetsTab(onInsertSnippet)
             3 -> ClipartTab(onAddClipart, onUploadCustomClipart)
         }
@@ -239,6 +240,7 @@ private fun SetupTabContent(
 @Composable
 private fun ShapesAndLinesTab(
     onAddShape: (ShapeKind) -> Unit,
+    onAddWhiteOutPatch: () -> Unit,
     onAddLine: (LineStyle) -> Unit
 ) {
     Column(
@@ -248,6 +250,14 @@ private fun ShapesAndLinesTab(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        ActionRowCard(
+            icon = Icons.Default.Add,
+            title = "White-Out Erase Patch",
+            subtitle = "Cover old names/dates on any ready-made PDF",
+            accent = GuideCyan,
+            testTag = "add_whiteout_patch_button",
+            onClick = onAddWhiteOutPatch
+        )
         Text("Shapes & Heading Strips", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         ShapeKind.entries.forEach { kind ->
             ActionRowCard(

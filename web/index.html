@@ -14,6 +14,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Amita:wght@400;700&family=Cinzel:wght@400;700&family=Cormorant+Garamond:wght@400;600;700&family=Dancing+Script:wght@400;700&family=Eczar:wght@400;600;700;800&family=Great+Vibes&family=Hind:wght@400;600;700&family=Kalam:wght@400;700&family=Khand:wght@400;600;700&family=Modak&family=Montserrat:wght@400;600;700&family=Mukta:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;500;700;800&family=Noto+Serif+Devanagari:wght@400;600;700&family=Playfair+Display:wght@400;700&family=Poppins:wght@400;500;600;700&family=Rozha+One&family=Tiro+Devanagari+Hindi&family=Yatra+One&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="/styles.css" />
+  <!-- PDF.js for opening & editing ANY ready-made PDF directly in the browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body class="mode-laptop">
   <!-- Branded Splash Screen (Portrait & Landscape Artwork) -->
@@ -46,7 +48,7 @@
         <button class="pm-menu-trigger">File</button>
         <div class="pm-dropdown">
           <button data-cmd="new-card">New Shadi Card...</button>
-          <button data-cmd="open-project">Open Project / Saved PDF...</button>
+          <button data-cmd="open-project">Open Any PDF / Project...</button>
           <button data-cmd="load-sample">Load Royal Sample</button>
           <div class="pm-sep"></div>
           <button data-cmd="save-draft">Save Draft Offline</button>
@@ -127,7 +129,7 @@
     <!-- Classic Standard Beveled Toolbar (Laptop Mode) -->
     <div class="pm-toolbar desktop-only">
       <button class="pm-tbtn" data-cmd="new-card" title="New Card">📄</button>
-      <button class="pm-tbtn" data-cmd="open-project" title="Open Saved PDF / JSON">📂</button>
+      <button class="pm-tbtn" data-cmd="open-project" title="Open Any Ready-Made PDF / JSON">📂 PDF</button>
       <button class="pm-tbtn" data-cmd="save-draft" title="Save Draft Offline">💾</button>
       <button class="pm-tbtn pm-tbtn-red" data-cmd="print-pdf" title="Export / Print Exact A4 PDF">PDF</button>
       <div class="pm-tsep"></div>
@@ -136,6 +138,7 @@
       <div class="pm-tsep"></div>
       <button class="pm-tbtn" data-cmd="card-size" title="Card Size Setup (cm)">⊞ cm</button>
       <button class="pm-tbtn" data-cmd="toggle-orientation" title="Toggle Portrait / Landscape A4">⟳ A4</button>
+      <button class="pm-tbtn" data-shape="whiteout" title="White-Out Erase Patch (Cover old text on PDF)">▭ Erase</button>
       <button class="pm-tbtn pm-tbtn-warn" data-cmd="add-noprint" title="Add No-Print Restriction Zone">⊘ Mask</button>
       <button class="pm-tbtn pm-tbtn-cyan" data-cmd="fold-setup" title="Fold Divider &amp; Gap Guide">⫴ Fold</button>
       <div class="pm-tsep"></div>
@@ -158,6 +161,7 @@
         <button data-cmd="redo" title="Redo">↷</button>
         <button data-cmd="cycle-hindi" id="ph-hindi-badge" class="chip">हिं</button>
         <button data-cmd="toggle-bw" id="ph-bw-badge" class="chip">B&amp;W</button>
+        <button data-cmd="open-project" class="chip" title="Open Any PDF">📂</button>
         <button data-cmd="toggle-mode" class="chip">Laptop</button>
         <button data-cmd="print-pdf" class="btn-export-sm">PDF</button>
       </div>
@@ -179,6 +183,7 @@
           <button class="pm-tool" data-shape="pill" title="Rounded Pill Banner">⬭</button>
           <button class="pm-tool" data-shape="circle" title="Circle">◯</button>
           <button class="pm-tool" data-shape="diamond" title="Diamond Badge">◇</button>
+          <button class="pm-tool" data-shape="whiteout" title="White-Out Erase Patch (Cover old PDF text)">⬜</button>
           <button class="pm-tool pm-tbtn-warn" data-cmd="add-noprint" title="No-Print Zone (a,b,c,d)">⊘</button>
           <button class="pm-tool pm-tbtn-cyan" data-cmd="fold-setup" title="Fold Guide">⫴</button>
           <button class="pm-tool" data-cmd="show-snippets" title="Wedding Snippets">✦</button>
