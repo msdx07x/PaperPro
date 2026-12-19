@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>PagePro 7.0 — Shadi Card &amp; Tracing Studio</title>
+  <link rel="icon" type="image/png" href="/assets/icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0A246A" />
+
+  <!-- Bundled Hindi (Devanagari) & English Wedding Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Amita:wght@400;700&family=Cinzel:wght@400;700&family=Cormorant+Garamond:wght@400;600;700&family=Dancing+Script:wght@400;700&family=Eczar:wght@400;600;700;800&family=Great+Vibes&family=Hind:wght@400;600;700&family=Kalam:wght@400;700&family=Khand:wght@400;600;700&family=Modak&family=Montserrat:wght@400;600;700&family=Mukta:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;500;700;800&family=Noto+Serif+Devanagari:wght@400;600;700&family=Playfair+Display:wght@400;700&family=Poppins:wght@400;500;600;700&family=Rozha+One&family=Tiro+Devanagari+Hindi&family=Yatra+One&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="mode-laptop">
+  <!-- Branded Splash Screen (Portrait & Landscape Artwork) -->
+  <div id="splash" class="splash" role="button" aria-label="Skip Splash">
+    <img id="splash-img" src="/assets/splash_landscape.png" alt="PagePro Splash Screen" />
+    <span class="splash-skip">Click anywhere to enter Studio</span>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input id="file-font" type="file" accept=".ttf,.otf,.woff,.woff2" hidden />
+  <input id="file-clipart" type="file" accept=".svg,.png,.jpg,.jpeg,image/*" hidden />
+  <input id="file-json-import" type="file" accept=".json,application/json" hidden />
+  <input id="file-pdf-import" type="file" accept=".pdf,application/pdf,.json" hidden />
+
+  <div id="app" class="app-shell">
+    <!-- Classic Adobe PageMaker 7.0 Title Bar (Laptop Mode) -->
+    <header class="pm-titlebar desktop-only">
+      <div class="pm-title-left">
+        <img src="/assets/icon.png" alt="PagePro" class="pm-mini-logo" />
+        <span id="pm-window-title">PagePro 7.0 — Shubh Vivah — Royal Sample [A4 Shadi Card &amp; Tracing Studio]</span>
+      </div>
+      <div class="pm-title-actions">
+        <button id="btn-switch-phone" class="pm-btn-3d pm-switch-btn" title="Switch to Phone Mode">📱 Phone Mode</button>
+      </div>
+    </header>
+
+    <!-- Classic Menu Bar (Laptop Mode) -->
+    <nav class="pm-menubar desktop-only" id="pm-menubar">
+      <div class="pm-menu" data-menu="file">
+        <button class="pm-menu-trigger">File</button>
+        <div class="pm-dropdown">
+          <button data-cmd="new-card">New Shadi Card...</button>
+          <button data-cmd="open-project">Open Project / Saved PDF...</button>
+          <button data-cmd="load-sample">Load Royal Sample</button>
+          <div class="pm-sep"></div>
+          <button data-cmd="save-draft">Save Draft Offline</button>
+          <button data-cmd="export-json">Export Project (.json)</button>
+          <button data-cmd="save-preset">Save Preset Style...</button>
+          <div class="pm-sep"></div>
+          <button data-cmd="print-pdf">Export / Print Exact A4 PDF...</button>
+          <button data-cmd="toggle-mode">Switch to Phone UI</button>
+        </div>
+      </div>
+      <div class="pm-menu" data-menu="edit">
+        <button class="pm-menu-trigger">Edit</button>
+        <div class="pm-dropdown">
+          <button data-cmd="undo">Undo <span class="sc">Ctrl+Z</span></button>
+          <button data-cmd="redo">Redo <span class="sc">Ctrl+Y</span></button>
+          <div class="pm-sep"></div>
+          <button data-cmd="duplicate">Duplicate Selected</button>
+          <button data-cmd="delete">Delete Selected <span class="sc">Del</span></button>
+          <button data-cmd="toggle-multiselect">Toggle Multi-Select Mode</button>
+        </div>
+      </div>
+      <div class="pm-menu" data-menu="layout">
+        <button class="pm-menu-trigger">Layout</button>
+        <div class="pm-dropdown">
+          <button data-cmd="card-size">Card Size Setup (cm)...</button>
+          <button data-cmd="toggle-orientation">Toggle A4 Orientation</button>
+          <button data-cmd="fold-setup">Fold Divider &amp; Gap Guide...</button>
+          <button data-cmd="add-noprint">Add No-Print Zone (a,b,c,d)...</button>
+          <div class="pm-sep"></div>
+          <button data-cmd="fit-page">Fit A4 Page in Window</button>
+        </div>
+      </div>
+      <div class="pm-menu" data-menu="type">
+        <button class="pm-menu-trigger">Type</button>
+        <div class="pm-dropdown">
+          <button data-cmd="add-text">Add Floating Text</button>
+          <button data-cmd="edit-text">Edit Selected Text (Hindi 3-Mode)...</button>
+          <button data-cmd="cycle-hindi">Cycle Hindi Mode <span class="sc">Ctrl+Space</span></button>
+          <button data-cmd="upload-font">Upload Custom Font (.ttf / .otf)...</button>
+        </div>
+      </div>
+      <div class="pm-menu" data-menu="element">
+        <button class="pm-menu-trigger">Element</button>
+        <div class="pm-dropdown">
+          <button data-cmd="align-ch">Center Horizontally in Card</button>
+          <button data-cmd="align-cv">Center Vertically in Card</button>
+          <button data-cmd="align-left">Align Left</button>
+          <button data-cmd="align-right">Align Right</button>
+          <button data-cmd="distribute-h">Distribute Equal Spacing</button>
+          <div class="pm-sep"></div>
+          <button data-cmd="group">Group Selected</button>
+          <button data-cmd="ungroup">Ungroup</button>
+          <div class="pm-sep"></div>
+          <button data-cmd="bring-front">Bring Forward</button>
+          <button data-cmd="send-back">Send Backward</button>
+        </div>
+      </div>
+      <div class="pm-menu" data-menu="utilities">
+        <button class="pm-menu-trigger">Utilities</button>
+        <div class="pm-dropdown">
+          <button data-cmd="show-snippets">Hindi Wedding Snippets</button>
+          <button data-cmd="show-clipart">Clipart Library &amp; Upload</button>
+          <button data-cmd="upload-clipart">Upload Custom PNG / JPG / SVG...</button>
+          <button data-cmd="show-presets">Drafts &amp; Presets...</button>
+        </div>
+      </div>
+      <div class="pm-menu" data-menu="view">
+        <button class="pm-menu-trigger">View</button>
+        <div class="pm-dropdown">
+          <button data-cmd="toggle-bw">Toggle Tracing Paper B&amp;W / Color</button>
+          <button data-cmd="zoom-in">Zoom In (+)</button>
+          <button data-cmd="zoom-out">Zoom Out (−)</button>
+          <button data-cmd="fit-page">Fit A4 Sheet</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Classic Standard Beveled Toolbar (Laptop Mode) -->
+    <div class="pm-toolbar desktop-only">
+      <button class="pm-tbtn" data-cmd="new-card" title="New Card">📄</button>
+      <button class="pm-tbtn" data-cmd="open-project" title="Open Saved PDF / JSON">📂</button>
+      <button class="pm-tbtn" data-cmd="save-draft" title="Save Draft Offline">💾</button>
+      <button class="pm-tbtn pm-tbtn-red" data-cmd="print-pdf" title="Export / Print Exact A4 PDF">PDF</button>
+      <div class="pm-tsep"></div>
+      <button class="pm-tbtn" data-cmd="undo" id="tb-undo" title="Undo (Ctrl+Z)">↶</button>
+      <button class="pm-tbtn" data-cmd="redo" id="tb-redo" title="Redo (Ctrl+Y)">↷</button>
+      <div class="pm-tsep"></div>
+      <button class="pm-tbtn" data-cmd="card-size" title="Card Size Setup (cm)">⊞ cm</button>
+      <button class="pm-tbtn" data-cmd="toggle-orientation" title="Toggle Portrait / Landscape A4">⟳ A4</button>
+      <button class="pm-tbtn pm-tbtn-warn" data-cmd="add-noprint" title="Add No-Print Restriction Zone">⊘ Mask</button>
+      <button class="pm-tbtn pm-tbtn-cyan" data-cmd="fold-setup" title="Fold Divider &amp; Gap Guide">⫴ Fold</button>
+      <div class="pm-tsep"></div>
+      <button class="pm-tbtn" data-cmd="align-ch" title="Center Horizontally">↔</button>
+      <button class="pm-tbtn" data-cmd="align-cv" title="Center Vertically">↕</button>
+      <button class="pm-tbtn" data-cmd="fit-page" title="Fit Page in Window">⊡ Fit</button>
+      <div class="pm-tsep"></div>
+      <button class="pm-pill-toggle" data-cmd="cycle-hindi" id="tb-hindi-badge" title="Switch 3-Mode Hindi Input">हिं Phonetic</button>
+      <button class="pm-pill-toggle" data-cmd="toggle-bw" id="tb-bw-badge" title="Tracing Paper B&amp;W vs Color">COLOR</button>
+    </div>
+
+    <!-- Modern Phone Mode Top Bar -->
+    <header class="phone-topbar phone-only">
+      <div class="phone-brand">
+        <img src="/assets/icon.png" alt="PagePro" />
+        <span>PagePro</span>
+      </div>
+      <div class="phone-top-actions">
+        <button data-cmd="undo" title="Undo">↶</button>
+        <button data-cmd="redo" title="Redo">↷</button>
+        <button data-cmd="cycle-hindi" id="ph-hindi-badge" class="chip">हिं</button>
+        <button data-cmd="toggle-bw" id="ph-bw-badge" class="chip">B&amp;W</button>
+        <button data-cmd="toggle-mode" class="chip">Laptop</button>
+        <button data-cmd="print-pdf" class="btn-export-sm">PDF</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Body -->
+    <main class="workspace-body">
+      <!-- Left Floating Classic Adobe PageMaker 7.0 Toolbox (Laptop Mode) -->
+      <aside class="pm-toolbox desktop-only" id="pm-toolbox">
+        <div class="pm-pal-title">Tools</div>
+        <div class="pm-tool-grid">
+          <button class="pm-tool active" data-tool="select" title="Pointer Tool">↖</button>
+          <button class="pm-tool" data-tool="text" title="Text Tool (Tap A4 to type)"><strong>T</strong></button>
+          <button class="pm-tool" data-cmd="rotate-90" title="Rotate +90°">↻</button>
+          <button class="pm-tool" data-cmd="edit-text" title="Edit Text (Hindi 3-Mode)">✎</button>
+          <button class="pm-tool" data-shape="line-solid" title="Solid Line">─</button>
+          <button class="pm-tool" data-shape="line-double" title="Double Decorative Line">═</button>
+          <button class="pm-tool" data-shape="rect" title="Rectangle">▭</button>
+          <button class="pm-tool" data-shape="pill" title="Rounded Pill Banner">⬭</button>
+          <button class="pm-tool" data-shape="circle" title="Circle">◯</button>
+          <button class="pm-tool" data-shape="diamond" title="Diamond Badge">◇</button>
+          <button class="pm-tool pm-tbtn-warn" data-cmd="add-noprint" title="No-Print Zone (a,b,c,d)">⊘</button>
+          <button class="pm-tool pm-tbtn-cyan" data-cmd="fold-setup" title="Fold Guide">⫴</button>
+          <button class="pm-tool" data-cmd="show-snippets" title="Wedding Snippets">✦</button>
+          <button class="pm-tool" data-cmd="show-clipart" title="Clipart Library">❖</button>
+          <button class="pm-tool" data-cmd="zoom-in" title="Zoom In">+</button>
+          <button class="pm-tool" data-cmd="zoom-out" title="Zoom Out">−</button>
+        </div>
+      </aside>
+
+      <!-- Center Calibrated Pasteboard + Rulers + Exact-mm SVG A4 Sheet -->
+      <section class="canvas-pane" id="canvas-pane">
+        <div class="ruler-top-row">
+          <div class="ruler-corner" id="ruler-corner">┼</div>
+          <canvas id="ruler-h" class="ruler-h"></canvas>
+        </div>
+        <div class="ruler-mid-row">
+          <canvas id="ruler-v" class="ruler-v"></canvas>
+          <div class="pasteboard" id="pasteboard">
+            <div class="sheet-wrap" id="sheet-wrap">
+              <svg id="a4-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div id="collision-banner" class="collision-banner hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Floating Stacked Palettes (Laptop Mode) -->
+      <aside class="pm-right-stack desktop-only">
+        <div class="pm-palette pal-top">
+          <div class="pm-pal-title">
+            <span id="pal-top-title">Library • Assets &amp; Inspector</span>
+            <div class="pm-pal-tabs">
+              <button class="active" data-rtab="assets">Assets</button>
+              <button data-rtab="props">Props</button>
+              <button data-rtab="setup">Setup</button>
+            </div>
+          </div>
+          <div class="pm-pal-body" id="pm-pal-top-body"></div>
+        </div>
+
+        <div class="pm-palette pal-bottom">
+          <div class="pm-pal-title">
+            <span>Colors &amp; Layers (<span id="layer-count">0</span>)</span>
+            <button class="pm-mini-cap" data-cmd="duplicate">Dup</button>
+          </div>
+          <div class="pm-swatch-bar" id="pm-swatch-bar"></div>
+          <div class="pm-layers-list" id="pm-layers-list"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Signature Adobe PageMaker 7.0 Bottom Control Palette (Laptop Mode) -->
+    <footer class="pm-control-palette desktop-only" id="pm-control-palette">
+      <button class="pm-page-tab" data-cmd="card-size" title="Card Size Setup">
+        <span class="pm-page-icon">1</span>
+        <span id="cp-card-dim">A4 20×14 cm</span>
+      </button>
+      <div class="pm-tsep"></div>
+      <div class="cp-group" id="cp-metrics">
+        <label>X:<input id="cp-x" type="number" step="0.5" />mm</label>
+        <label>Y:<input id="cp-y" type="number" step="0.5" />mm</label>
+        <label>W:<input id="cp-w" type="number" step="0.5" />mm</label>
+        <label>H:<input id="cp-h" type="number" step="0.5" />mm</label>
+        <label id="cp-pt-wrap">pt:<input id="cp-pt" type="number" step="0.5" min="5" max="96" /></label>
+        <label id="cp-stk-wrap">Stk:<input id="cp-stk" type="number" step="0.1" min="-0.3" max="2.0" /></label>
+        <label>Rot:<input id="cp-rot" type="number" step="5" min="0" max="360" />°</label>
+      </div>
+      <div class="pm-tsep"></div>
+      <div class="cp-nudge">
+        <span class="nudge-lbl">0.5mm</span>
+        <button data-nudge="-0.5,0" title="Left 0.5mm">◀</button>
+        <button data-nudge="0,-0.5" title="Up 0.5mm">▲</button>
+        <button data-nudge="0,0.5" title="Down 0.5mm">▼</button>
+        <button data-nudge="0.5,0" title="Right 0.5mm">▶</button>
+      </div>
+      <div class="cp-status" id="cp-status">COLOR • Zoom 100%</div>
+    </footer>
+
+    <!-- Phone Mode Bottom Dock -->
+    <nav class="phone-dock phone-only">
+      <button data-psheet="assets">＋ Add</button>
+      <button data-psheet="props">⚙ Props</button>
+      <button data-psheet="layers">▤ Layers</button>
+      <button data-cmd="toggle-multiselect" id="ph-multi-btn">⬚ Multi</button>
+    </nav>
+  </div>
+
+  <!-- Phone Bottom Sheet Drawer -->
+  <div id="phone-sheet" class="phone-sheet hidden">
+    <div class="phone-sheet-bar">
+      <span id="phone-sheet-title">Tools</span>
+      <button id="phone-sheet-close">✕</button>
+    </div>
+    <div id="phone-sheet-body" class="phone-sheet-body"></div>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-card" class="modal-card"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Print Area (hidden on screen, exact 0mm A4 output for PDF/Print!) -->
+  <div id="print-root"></div>
+
+  <script src="/engine.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

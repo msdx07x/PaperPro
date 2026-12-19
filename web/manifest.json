@@ -1,0 +1,17 @@
+{
+  "name": "PagePro — Shadi Card & Tracing Studio",
+  "short_name": "PagePro",
+  "description": "Adobe PageMaker-style A4 Shadi Card & Tracing Paper Maker Studio with exact mm engine, 3-mode Hindi typing, vector PDF print & round-trip project editing.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0A0B12",
+  "theme_color": "#7C3AED",
+  "icons": [
+    {
+      "src": "/assets/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
