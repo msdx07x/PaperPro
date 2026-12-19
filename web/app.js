@@ -188,10 +188,10 @@
       parts.push(`<g data-id="${el.id}" ${rot} style="cursor:${el.locked ? "default" : "move"};">${body}</g>`);
     }
 
-    // Hard white-out clipping mask over No-Print Zones on export/print
+    // Keep white-out mask AND draw crisp red outline over No-Print Zones on PDF export/print
     if (forPrint) {
       noPrintRects().forEach((z) => {
-        parts.push(`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" fill="#ffffff"/>`);
+        parts.push(`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" fill="#ffffff" stroke="#dc2626" stroke-width="0.5"/>`);
       });
       if (state.doc.printCalibrationBar) {
         const bx = p.w - 60, by = o.y >= 12 ? Math.max(5, o.y - 6) : p.h - 6;

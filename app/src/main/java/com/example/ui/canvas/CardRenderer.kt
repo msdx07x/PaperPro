@@ -110,20 +110,26 @@ object CardRenderer {
             drawElement(context, canvas, el, scale, tracingBwMode)
         }
 
-        // Export Guarantee: hard white-out mask over every No-Print zone so NOTHING prints inside
+        // Export Guarantee: keep interior white-out mask AND show red outline in exported PDF
         if (forPrintExport) {
             val whiteOut = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE
                 style = Paint.Style.FILL
             }
+            val redOutline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(220, 38, 38)
+                style = Paint.Style.STROKE
+                strokeWidth = (0.5f * scale).coerceAtLeast(1.2f)
+            }
             doc.noPrintRectsMm().forEach { (_, r) ->
-                canvas.drawRect(
+                val rect = RectF(
                     r.x * scale,
                     r.y * scale,
                     r.right * scale,
-                    r.bottom * scale,
-                    whiteOut
+                    r.bottom * scale
                 )
+                canvas.drawRect(rect, whiteOut)
+                canvas.drawRect(rect, redOutline)
             }
 
             // Optional 5.0 cm calibration check bar on unused A4 margin
